@@ -120,6 +120,11 @@
   .aviso-instalar { font-weight: 600; color: var(--azul); }
   .aviso-instalar[hidden] { display: none; }
   .barra-red[hidden] { display: none; }
+  #lista-pendientes { margin: 0 0 20px; padding: 14px 18px; background: #fff4e5; border-left: 6px solid #9a5b00; }
+  #lista-pendientes[hidden] { display: none; }
+  .pendiente-item { margin: 0 0 10px; }
+  .pendiente-item p { margin: 0 0 6px; font-size: 16px; color: var(--gris); }
+  .pendiente-item button { min-height: 40px; }
   .estado { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--azul); min-height: 1.5em; }
   .estado.error { color: var(--error); }
   .utm-grid { margin-top: 18px; }
@@ -174,6 +179,7 @@
   </section>
 
   <div id="formulario" hidden>
+    <div id="lista-pendientes" hidden></div>
   <h1>Registro de sensibilización</h1>
   <p class="intro">Complete todos los campos. Seleccione la coordinación zonal. Luego seleccione la provincia, el cantón y la parroquia, en ese orden. Después marque el punto en el mapa. Si no hay conexión, el registro se guarda en este dispositivo y se envía cuando vuelva la conexión.</p>
 
@@ -289,7 +295,8 @@
     <div id="desgloses"></div>
 
     <div class="acciones">
-      <button type="submit" id="btn-enviar" class="btn">Guardar registro</button>
+      <button type="submit" id="btn-enviar-linea" class="btn">Enviar en línea</button>
+      <button type="submit" id="btn-guardar-local" class="btn btn-secundario">Guardar sin conexión</button>
     </div>
   </form>
 
@@ -361,6 +368,33 @@
     $('estado-red').textContent = linea + extra;
     $('estado-red').className = navigator.onLine ? '' : 'sin-red';
     $('btn-sync').hidden = pendientes.length === 0;
+    renderPendientes(pendientes);
+  }
+
+  function renderPendientes(lista) {
+    const cont = $('lista-pendientes');
+    cont.innerHTML = '';
+    cont.hidden = lista.length === 0;
+    lista.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'pendiente-item';
+      const texto = document.createElement('p');
+      const nombre = (p.datos && p.datos.enc_nombre) ? p.datos.enc_nombre + ' ' + (p.datos.enc_apellido || '') : 'Registro';
+      texto.textContent = nombre.trim() + ' (' + p.id.slice(0, 8) + '): ' +
+        (p.error ? 'el servidor no lo aceptó: ' + p.error : 'pendiente de envío');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-secundario';
+      b.textContent = 'Descartar';
+      b.addEventListener('click', async () => {
+        if (!confirm('¿Eliminar este registro del dispositivo? No se enviará a la hoja.')) return;
+        await borrarPendiente(p.id);
+        await actualizarEstado();
+      });
+      item.appendChild(texto);
+      item.appendChild(b);
+      cont.appendChild(item);
+    });
   }
 
   async function sincronizar() {
@@ -747,27 +781,35 @@
   }
 
   /* ============ Guardado ============ */
+  let modoEnvio = 'linea';
+  $('btn-enviar-linea').addEventListener('click', () => { modoEnvio = 'linea'; });
+  $('btn-guardar-local').addEventListener('click', () => { modoEnvio = 'local'; });
+
   $('frm').addEventListener('submit', async ev => {
     ev.preventDefault();
+    const modo = modoEnvio;
+    modoEnvio = 'linea';
     const d = leerDatos();
     const errs = validar(d);
     if (errs.length) { mostrarErrores(errs); return; }
+    if (modo === 'linea' && !navigator.onLine) {
+      mostrarErrores([{ id: 'resumen', msg: 'No hay conexión. Use «Guardar sin conexión» y envíe el registro cuando tenga internet.' }]);
+      return;
+    }
 
-    const b = $('btn-enviar');
-    b.disabled = true;
-    b.textContent = 'Guardando…';
+    const botones = [$('btn-enviar-linea'), $('btn-guardar-local')];
+    botones.forEach(b => { b.disabled = true; });
     try {
-      // Primero se guarda en el dispositivo; luego se intenta enviar a la hoja.
+      // Siempre se guarda primero en el dispositivo.
       await guardarPendiente({ id: d.id_cliente, datos: d, creado: new Date().toISOString(), error: null, intentos: 0 });
-      await sincronizar();
+      if (modo === 'linea') await sincronizar();
       const pendientes = (await listarPendientes()) || [];
       const sigue = pendientes.some(p => p.id === d.id_cliente);
       mostrarExito(d.id_cliente, sigue);
     } catch (err) {
       mostrarErrores([{ id: 'resumen', msg: 'No se pudo guardar en este dispositivo: ' + (err.message || err) }]);
     } finally {
-      b.disabled = false;
-      b.textContent = 'Guardar registro';
+      botones.forEach(b => { b.disabled = false; });
     }
   });
 

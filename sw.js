@@ -1,5 +1,5 @@
 // Service worker: permite abrir y usar el formulario sin conexión.
-const VERSION = 'sensib-v2';
+const VERSION = 'sensib-v3';
 const TILES = 'sensib-tiles';
 const MAX_TILES = 1000;
 
@@ -10,6 +10,7 @@ const SHELL = [
   './catalogos.json',
   './manifest.webmanifest',
   './icons/icon-192.png',
+  './logo_sngr.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];

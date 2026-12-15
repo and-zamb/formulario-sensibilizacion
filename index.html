@@ -132,7 +132,7 @@
 
 <header class="cabecera">
   <div class="interior">
-    <img id="logo" class="logo" alt="Gobierno del Ecuador – Secretaría Nacional de Gestión de Riesgos" hidden>
+    <img id="logo" class="logo" src="logo_sngr.png" alt="Gobierno del Ecuador – Secretaría Nacional de Gestión de Riesgos">
     <div class="textos">
       <span class="entidad">Secretaría Nacional de Gestión de Riesgos</span>
       <span class="area">Dirección de Gestión de la Información de Riesgos</span>
@@ -355,21 +355,6 @@
       enviando = false;
       await actualizarEstado();
     }
-  }
-
-  /* ============ Logo ============ */
-  async function cargarLogo() {
-    const img = $('logo');
-    const guardado = localStorage.getItem('logo_uri_v1');
-    if (guardado) { img.src = guardado; img.hidden = false; }
-    if (!navigator.onLine) return;
-    try {
-      const r = await jsonp({ accion: 'logo' });
-      if (r.ok && r.logo) {
-        img.src = r.logo; img.hidden = false;
-        try { localStorage.setItem('logo_uri_v1', r.logo); } catch (_) {}
-      }
-    } catch (_) { /* sin logo: el formulario sigue funcionando */ }
   }
 
   /* ============ Límites y UTM ============ */
@@ -783,7 +768,7 @@
     renderDesgloses();
     actualizarTotales();
     actualizarEstado();
-    cargarLogo();
+    
     sincronizar();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});

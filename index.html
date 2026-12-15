@@ -794,6 +794,7 @@
     const d = leerDatos();
     const errs = validar(d);
     if (errs.length) { mostrarErrores(errs); return; }
+    if (!window.confirm('¿Confirma el registro?')) return;
     if (modo === 'linea' && !navigator.onLine) {
       mostrarErrores([{ id: 'resumen', msg: 'No hay conexión. Use «Guardar sin conexión» y envíe el registro cuando tenga internet.' }]);
       return;

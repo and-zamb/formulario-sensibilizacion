@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00365f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sensibilización">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Formulario de sensibilización – SNGR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --azul: #00365f;
+    --azul-oscuro: #002742;
+    --texto: #1b1b1b;
+    --gris: #4a4a4a;
+    --borde: #767676;
+    --fondo: #f3f5f7;
+    --blanco: #ffffff;
+    --foco: #ffd23f;
+    --error: #b3122e;
+    --ok: #1e6b3a;
+    --amarillo: #f2c200;
+  }
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  body {
+    margin: 0;
+    font-family: "Source Sans 3", system-ui, Arial, sans-serif;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--texto);
+    background: var(--fondo);
+  }
+  .cabecera { background: var(--blanco); color: var(--azul); border-bottom: 6px solid var(--amarillo); }
+  .cabecera .interior { max-width: 960px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 20px; }
+  .cabecera .logo { height: 60px; width: auto; display: block; }
+  .cabecera .logo[hidden] { display: none; }
+  .cabecera .textos { display: flex; flex-direction: column; border-left: 2px solid var(--azul); padding-left: 16px; }
+  .cabecera .entidad { font-size: 16px; color: var(--gris); }
+  .cabecera .area { font-size: 21px; font-weight: 700; color: var(--azul); }
+  .barra-red {
+    background: var(--azul); color: var(--blanco);
+    padding: 10px 20px; font-size: 16px;
+  }
+  .barra-red .interior { max-width: 960px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .barra-red button { font: inherit; font-weight: 600; min-height: 40px; padding: 6px 14px; background: var(--blanco); color: var(--azul); border: 2px solid var(--blanco); cursor: pointer; }
+  .barra-red button[hidden] { display: none; }
+  .barra-red button:focus { outline: 4px solid var(--foco); }
+  .barra-red .sin-red { color: var(--foco); font-weight: 600; }
+  main { max-width: 960px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { margin: 0 0 8px; font-size: 32px; font-weight: 700; color: var(--azul); }
+  .intro { margin: 0 0 24px; color: var(--gris); }
+  fieldset { margin: 0 0 24px; padding: 22px; border: 0; border-top: 4px solid var(--azul); background: var(--blanco); min-width: 0; }
+  legend { padding: 0; margin-bottom: 14px; font-size: 21px; font-weight: 700; color: var(--azul); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 26px; }
+  .campo { display: flex; flex-direction: column; min-width: 0; }
+  .ancho { grid-column: 1 / -1; }
+  label { font-weight: 600; margin-bottom: 6px; }
+  .ayuda { margin: 6px 0 0; font-size: 16px; color: var(--gris); }
+  input, select {
+    font: inherit;
+    min-height: 48px;
+    width: 100%;
+    padding: 10px 12px;
+    color: var(--texto);
+    background: var(--blanco);
+    border: 2px solid var(--borde);
+  }
+  input[readonly] { background: #e9edf1; }
+  input:disabled, select:disabled { background: #e9edf1; color: var(--gris); }
+  input:focus, select:focus, button:focus, a:focus, section:focus, #mapa:focus {
+    outline: 4px solid var(--foco);
+    outline-offset: 0;
+  }
+  .total { font-weight: 700; }
+  .campo.invalido input, .campo.invalido select { border-color: var(--error); border-width: 3px; }
+  .mensaje-error { margin: 6px 0 0; font-weight: 600; color: var(--error); font-size: 16px; }
+  .resumen-error { margin-bottom: 22px; padding: 16px 20px; background: var(--blanco); border: 4px solid var(--error); }
+  .resumen-error h2 { margin: 0 0 8px; font-size: 21px; color: var(--error); }
+  .resumen-error ul { margin: 0; padding-left: 20px; }
+  .resumen-error a { color: var(--error); font-weight: 600; }
+  .btn {
+    font: inherit; font-weight: 600;
+    min-height: 50px; padding: 12px 22px;
+    cursor: pointer;
+    color: var(--blanco); background: var(--azul); border: 2px solid var(--azul);
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn:hover { background: var(--azul-oscuro); }
+  .btn-secundario { color: var(--azul); background: var(--blanco); }
+  .btn-secundario:hover { background: #e6edf4; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn img { width: 24px; height: 24px; }
+  .ubicacion-acciones { display: flex; flex-wrap: wrap; gap: 12px; }
+  #mapa { height: 400px; width: 100%; border: 2px solid var(--borde); margin-top: 8px; }
+  .control-ubicacion {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 8px 14px;
+    font: 600 16px "Source Sans 3", system-ui, Arial, sans-serif;
+    color: var(--azul); background: var(--blanco);
+    border: 2px solid var(--azul); cursor: pointer;
+    box-shadow: none;
+  }
+  .control-ubicacion img { width: 22px; height: 22px; }
+  .control-ubicacion:hover { background: #e6edf4; }
+  .control-ubicacion:focus { outline: 4px solid var(--foco); outline-offset: 0; }
+  .estado { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--azul); min-height: 1.5em; }
+  .estado.error { color: var(--error); }
+  .utm-grid { margin-top: 18px; }
+  .acciones { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .exito { padding: 22px; background: var(--blanco); border-left: 8px solid var(--ok); }
+  .exito h2 { margin: 0 0 10px; color: var(--ok); }
+  .exito.pendiente { border-left-color: var(--amarillo); }
+  .exito.pendiente h2 { color: var(--azul); }
+  .oculto { display: none !important; }
+  @media (max-width: 640px) {
+    body { font-size: 17px; }
+    .grid { grid-template-columns: 1fr; }
+    .cabecera .logo { height: 46px; }
+    .cabecera .area { font-size: 17px; }
+    .acciones .btn { width: 100%; }
+    .ubicacion-acciones .btn { width: 100%; }
+    #mapa { height: 320px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="cabecera">
+  <div class="interior">
+    <img id="logo" class="logo" alt="Gobierno del Ecuador – Secretaría Nacional de Gestión de Riesgos" hidden>
+    <div class="textos">
+      <span class="entidad">Secretaría Nacional de Gestión de Riesgos</span>
+      <span class="area">Dirección de Gestión de la Información de Riesgos</span>
+    </div>
+  </div>
+</header>
+
+<div class="barra-red" role="status" aria-live="polite">
+  <div class="interior">
+    <span id="estado-red">Comprobando conexión…</span>
+    <button type="button" id="btn-sync" hidden>Enviar pendientes</button>
+  </div>
+</div>
+
+<main>
+  <h1>Registro de sensibilización</h1>
+  <p class="intro">Complete todos los campos. Seleccione la ubicación en orden: coordinación zonal, provincia, cantón y parroquia. Después marque el punto en el mapa. Si no hay conexión, el registro se guarda en este dispositivo y se envía cuando vuelva la conexión.</p>
+
+  <div id="resumen" class="resumen-error oculto" role="alert" tabindex="-1">
+    <h2>Revise la información</h2>
+    <ul id="lista-errores"></ul>
+  </div>
+
+  <form id="frm" novalidate>
+
+    <fieldset>
+      <legend>1. Localización</legend>
+      <div class="grid">
+        <div class="campo">
+          <label for="zona">Coordinación zonal</label>
+          <select id="zona" required></select>
+        </div>
+        <div class="campo">
+          <label for="provincia">Provincia</label>
+          <select id="provincia" required></select>
+        </div>
+        <div class="campo">
+          <label for="canton">Cantón</label>
+          <select id="canton" required></select>
+        </div>
+        <div class="campo">
+          <label for="parroquia">Parroquia</label>
+          <select id="parroquia" required></select>
+        </div>
+
+        <div class="campo">
+          <label for="latitud">Latitud (grados decimales)</label>
+          <input id="latitud" type="text" inputmode="decimal" placeholder="Ejemplo: -2.189400">
+        </div>
+        <div class="campo">
+          <label for="longitud">Longitud (grados decimales)</label>
+          <input id="longitud" type="text" inputmode="decimal" placeholder="Ejemplo: -79.906500">
+        </div>
+        <div class="campo ancho">
+          <div class="ubicacion-acciones">
+            <button type="button" id="btn-aplicar" class="btn btn-secundario">Ubicar con estas coordenadas</button>
+          </div>
+          <p id="ayuda-ubicacion" class="estado" role="status" aria-live="polite">Marque el punto en el mapa, o use el botón “Mi ubicación actual” dentro del mapa.</p>
+        </div>
+
+        <div class="campo ancho">
+          <div id="mapa" role="application" tabindex="0" aria-label="Mapa para seleccionar el punto. Haga clic para ubicarlo o arrastre el marcador. También puede ingresar las coordenadas."></div>
+          <p class="ayuda">Mapa © OpenStreetMap. Solo se aceptan puntos en tierra firme (continente y Galápagos). Las zonas ya vistas se mantienen sin conexión.</p>
+        </div>
+      </div>
+
+      <div class="grid utm-grid">
+        <div class="campo">
+          <label for="utm-zona">Zona UTM</label>
+          <input id="utm-zona" type="text" readonly tabindex="-1">
+        </div>
+        <div class="campo">
+          <label for="utm-este">Este (m)</label>
+          <input id="utm-este" type="text" readonly tabindex="-1">
+        </div>
+        <div class="campo">
+          <label for="utm-norte">Norte (m)</label>
+          <input id="utm-norte" type="text" readonly tabindex="-1">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Información de la persona encargada de sensibilizar</legend>
+      <div class="grid">
+        <div class="campo">
+          <label for="enc_nombre">Nombre</label>
+          <input id="enc_nombre" type="text" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="enc_apellido">Apellido</label>
+          <input id="enc_apellido" type="text" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="enc_cedula">Cédula</label>
+          <input id="enc_cedula" type="text" inputmode="numeric" maxlength="10" autocomplete="off" required>
+          <p class="ayuda">10 dígitos, sin guiones ni espacios.</p>
+        </div>
+        <div class="campo">
+          <label for="actor">Actor</label>
+          <select id="actor" required></select>
+        </div>
+        <div class="campo ancho">
+          <label for="tematica">Temática</label>
+          <select id="tematica" required></select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Información de la persona sensibilizada</legend>
+      <div class="grid">
+        <div class="campo">
+          <label for="sens_nombre">Nombre</label>
+          <input id="sens_nombre" type="text" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="sens_apellido">Apellido</label>
+          <input id="sens_apellido" type="text" autocomplete="off" required>
+        </div>
+      </div>
+    </fieldset>
+
+    <div id="desgloses"></div>
+
+    <div class="acciones">
+      <button type="submit" id="btn-enviar" class="btn">Guardar registro</button>
+    </div>
+  </form>
+
+  <section id="exito" class="exito oculto" tabindex="-1" aria-live="polite">
+    <h2 id="exito-titulo">Registro guardado</h2>
+    <p id="exito-texto"></p>
+    <button type="button" id="btn-nuevo" class="btn">Registrar otro</button>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const NUM = /^-?\d+(\.\d+)?$/;
+  let CATALOGOS = null, C = null;
+
+  /* ============ Conexión con Apps Script (JSONP, sin CORS) ============ */
+  function jsonp(params) {
+    return new Promise((resolve, reject) => {
+      const nombre = 'cb_' + Math.random().toString(36).slice(2);
+      const qs = new URLSearchParams(Object.assign({ token: CONFIG.TOKEN, callback: nombre }, params));
+      const s = document.createElement('script');
+      const limite = setTimeout(() => { limpiar(); reject(new Error('Sin respuesta del servidor.')); }, 30000);
+      function limpiar() { clearTimeout(limite); delete window[nombre]; s.remove(); }
+      window[nombre] = data => { limpiar(); resolve(data); };
+      s.onerror = () => { limpiar(); reject(new Error('No se pudo conectar con el servidor.')); };
+      s.src = CONFIG.ENDPOINT + '?' + qs.toString();
+      document.head.appendChild(s);
+    });
+  }
+
+  /* ============ Cola local (IndexedDB) ============ */
+  const DB = 'sensibilizacion', STORE = 'pendientes';
+  function abrirDB() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function operar(modo, fn) {
+    const db = await abrirDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, modo);
+      const req = fn(tx.objectStore(STORE));
+      tx.oncomplete = () => res(req ? req.result : undefined);
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  const guardarPendiente = reg => operar('readwrite', st => st.put(reg));
+  const listarPendientes = () => operar('readonly', st => st.getAll());
+  const borrarPendiente = id => operar('readwrite', st => st.delete(id));
+
+  /* ============ Estado de red y envío ============ */
+  let enviando = false;
+
+  async function actualizarEstado() {
+    const pendientes = (await listarPendientes()) || [];
+    const linea = navigator.onLine ? 'En línea' : 'Sin conexión';
+    const extra = pendientes.length
+      ? '. Registros pendientes de envío: ' + pendientes.length
+      : '. Sin registros pendientes';
+    $('estado-red').textContent = linea + extra;
+    $('estado-red').className = navigator.onLine ? '' : 'sin-red';
+    $('btn-sync').hidden = pendientes.length === 0;
+  }
+
+  async function sincronizar() {
+    if (enviando || !navigator.onLine) { await actualizarEstado(); return; }
+    enviando = true;
+    try {
+      const lista = (await listarPendientes()) || [];
+      for (const reg of lista) {
+        try {
+          const r = await jsonp({ accion: 'guardar', datos: JSON.stringify(reg.datos) });
+          if (r.ok) {
+            await borrarPendiente(reg.id);
+          } else {
+            reg.error = r.error;
+            reg.intentos = (reg.intentos || 0) + 1;
+            await guardarPendiente(reg);
+          }
+        } catch (err) {
+          break; // sin red: se reintenta más tarde
+        }
+      }
+    } finally {
+      enviando = false;
+      await actualizarEstado();
+    }
+  }
+
+  /* ============ Logo ============ */
+  async function cargarLogo() {
+    const img = $('logo');
+    const guardado = localStorage.getItem('logo_uri_v1');
+    if (guardado) { img.src = guardado; img.hidden = false; }
+    if (!navigator.onLine) return;
+    try {
+      const r = await jsonp({ accion: 'logo' });
+      if (r.ok && r.logo) {
+        img.src = r.logo; img.hidden = false;
+        try { localStorage.setItem('logo_uri_v1', r.logo); } catch (_) {}
+      }
+    } catch (_) { /* sin logo: el formulario sigue funcionando */ }
+  }
+
+  /* ============ Límites y UTM ============ */
+  const LIMITES = { latMin: -5.1, latMax: 1.8, lonMin: -92.5, lonMax: -75.1 };
+  function coordenadasValidas(lat, lon) {
+    return !isNaN(lat) && !isNaN(lon) &&
+      lat >= LIMITES.latMin && lat <= LIMITES.latMax &&
+      lon >= LIMITES.lonMin && lon <= LIMITES.lonMax;
+  }
+  function zonaUtm(lon) { if (lon < -84) return lon < -90 ? 15 : 16; return 17; }
+  function latLonToUtm(lat, lon) {
+    const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
+    const e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+    const zona = zonaUtm(lon);
+    const rad = Math.PI / 180;
+    const phi = lat * rad, lam = lon * rad, lam0 = ((zona - 1) * 6 - 180 + 3) * rad;
+    const N = a / Math.sqrt(1 - e2 * Math.sin(phi) * Math.sin(phi));
+    const T = Math.tan(phi) * Math.tan(phi);
+    const C2 = ep2 * Math.cos(phi) * Math.cos(phi);
+    const A = Math.cos(phi) * (lam - lam0);
+    const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * Math.pow(e2, 3) / 256) * phi
+      - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * Math.pow(e2, 3) / 1024) * Math.sin(2 * phi)
+      + (15 * e2 * e2 / 256 + 45 * Math.pow(e2, 3) / 1024) * Math.sin(4 * phi)
+      - (35 * Math.pow(e2, 3) / 3072) * Math.sin(6 * phi));
+    let este = k0 * N * (A + (1 - T + C2) * Math.pow(A, 3) / 6
+      + (5 - 18 * T + T * T + 72 * C2 - 58 * ep2) * Math.pow(A, 5) / 120) + 500000;
+    let norte = k0 * (M + N * Math.tan(phi) * (A * A / 2
+      + (5 - T + 9 * C2 + 4 * C2 * C2) * Math.pow(A, 4) / 24
+      + (61 - 58 * T + T * T + 600 * C2 - 330 * ep2) * Math.pow(A, 6) / 720));
+    if (lat < 0) norte += 10000000;
+    return {
+      zona: zona + (lat >= 0 ? 'N' : 'S'),
+      este: (Math.round(este * 100) / 100).toFixed(2),
+      norte: (Math.round(norte * 100) / 100).toFixed(2)
+    };
+  }
+
+  /* ============ Tierra firme (continente y Galápagos) ============ */
+  let TIERRA = [];
+  function dentroAnillo(x, y, ring) {
+    let dentro = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) dentro = !dentro;
+    }
+    return dentro;
+  }
+  function distanciaSegmento(x, y, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((x - x1) * dx + (y - y1) * dy) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(x1 + t * dx - x, y1 + t * dy - y);
+  }
+  function distanciaAnillo(x, y, ring) {
+    let m = Infinity;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      m = Math.min(m, distanciaSegmento(x, y, ring[j][0], ring[j][1], ring[i][0], ring[i][1]));
+    }
+    return m;
+  }
+  // Tierra firme: dentro del contorno o a menos de ~1 km de la costa (tolerancia del trazo).
+  function enTierra(lat, lon) {
+    if (!TIERRA.length) return true;
+    if (TIERRA.some(r => dentroAnillo(lon, lat, r))) return true;
+    return TIERRA.some(r => distanciaAnillo(lon, lat, r) < 0.009);
+  }
+
+  /* ============ Íconos ============ */
+  const SVG_PIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+    '<path d="M256 225V380" stroke="#000" stroke-width="32" stroke-linecap="round"/>' +
+    '<circle cx="256" cy="128" r="96" fill="#f5102a" stroke="#000" stroke-width="32"/>' +
+    '<path d="M176 293C100 310 32 340 32 384C32 440 150 470 256 470C362 470 480 440 480 384C480 340 412 310 336 293" fill="none" stroke="#000" stroke-width="32" stroke-linecap="round"/></svg>';
+  const SVG_BRUJULA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+    '<circle cx="50" cy="50" r="38" fill="none" stroke="#14238a" stroke-width="7"/>' +
+    '<path d="M50 4V16M50 84V96M4 50H16M84 50H96" stroke="#14238a" stroke-width="7" stroke-linecap="round"/>' +
+    '<polygon points="78,22 56,44 44,56" fill="#29b6f6"/>' +
+    '<polygon points="22,78 44,56 56,44" fill="#14238a"/></svg>';
+  const svgUri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+
+  /* ============ Mapa ============ */
+  const VISTA_INICIAL = [[-5.1, -92.3], [1.8, -75.0]];
+  const mapa = L.map('mapa', {
+    minZoom: 6,
+    maxBounds: [[-7, -95], [4, -72]],
+    maxBoundsViscosity: 0.8
+  });
+  mapa.fitBounds(VISTA_INICIAL);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(mapa);
+  const iconoPunto = L.icon({ iconUrl: svgUri(SVG_PIN), iconSize: [44, 44], iconAnchor: [22, 36] });
+  let marcador = null;
+  setTimeout(() => { mapa.invalidateSize(); mapa.fitBounds(VISTA_INICIAL); }, 200);
+
+  // Control de Leaflet dentro del mapa: "Mi ubicación actual".
+  const ControlUbicacion = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd: function () {
+      const b = L.DomUtil.create('button', 'control-ubicacion');
+      b.type = 'button';
+      b.title = 'Usar mi ubicación actual';
+      b.setAttribute('aria-label', 'Usar mi ubicación actual');
+      b.innerHTML = '<img alt="" src="' + svgUri(SVG_BRUJULA) + '"><span>Mi ubicación actual</span>';
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b, 'click', e => { L.DomEvent.stop(e); usarUbicacion(); });
+      return b;
+    }
+  });
+  mapa.addControl(new ControlUbicacion());
+
+  function estado(texto, esError) {
+    const el = $('ayuda-ubicacion');
+    el.textContent = texto;
+    el.classList.toggle('error', !!esError);
+  }
+  function actualizarUtm(lat, lon) {
+    const u = latLonToUtm(lat, lon);
+    $('utm-zona').value = u.zona; $('utm-este').value = u.este; $('utm-norte').value = u.norte;
+  }
+  function limpiarUtm() { $('utm-zona').value = ''; $('utm-este').value = ''; $('utm-norte').value = ''; }
+
+  let ultimoValido = null;
+  function fijarPunto(lat, lon, centrar, zoom) {
+    if (!enTierra(lat, lon)) {
+      estado('Ese punto está en el mar. Seleccione un punto en tierra firme (continente o Galápagos).', true);
+      return false;
+    }
+    if (!marcador) {
+      marcador = L.marker([lat, lon], { icon: iconoPunto, draggable: true }).addTo(mapa);
+      marcador.on('dragend', () => {
+        const p = marcador.getLatLng();
+        if (!fijarPunto(p.lat, p.lng, false) && ultimoValido) marcador.setLatLng(ultimoValido);
+      });
+    } else {
+      marcador.setLatLng([lat, lon]);
+    }
+    if (centrar) mapa.setView([lat, lon], zoom || Math.max(mapa.getZoom(), 15));
+    $('latitud').value = lat.toFixed(6);
+    $('longitud').value = lon.toFixed(6);
+    actualizarUtm(lat, lon);
+    ultimoValido = [lat, lon];
+    return true;
+  }
+  function reiniciarMapa() {
+    if (marcador) { mapa.removeLayer(marcador); marcador = null; }
+    ultimoValido = null;
+    mapa.fitBounds(VISTA_INICIAL);
+    limpiarUtm();
+    $('latitud').value = ''; $('longitud').value = '';
+    estado('Marque el punto en el mapa, o arrastre el marcador para ajustarlo.');
+  }
+
+  mapa.on('click', e => {
+    if (fijarPunto(e.latlng.lat, e.latlng.lng, false)) {
+      estado('Punto marcado. Puede arrastrar el marcador para ajustarlo.');
+    }
+  });
+
+  $('btn-aplicar').addEventListener('click', () => {
+    const la = $('latitud').value.trim(), lo = $('longitud').value.trim();
+    if (!NUM.test(la) || !NUM.test(lo)) {
+      estado('Ingrese latitud y longitud en grados decimales, con punto (ejemplo: -2.189400).', true);
+      return;
+    }
+    const lat = Number(la), lon = Number(lo);
+    if (!coordenadasValidas(lat, lon)) {
+      estado('Las coordenadas están fuera del territorio ecuatoriano. Revise los valores.', true);
+      return;
+    }
+    if (fijarPunto(lat, lon, true, 15)) estado('Punto ubicado con las coordenadas ingresadas.');
+  });
+
+  function usarUbicacion() {
+    if (!navigator.geolocation) {
+      estado('Este dispositivo no permite obtener la ubicación. Marque el punto en el mapa o ingrese las coordenadas.', true);
+      return;
+    }
+    estado('Obteniendo la ubicación del dispositivo…');
+    navigator.geolocation.getCurrentPosition(p => {
+      const lat = p.coords.latitude, lon = p.coords.longitude;
+      if (!coordenadasValidas(lat, lon)) {
+        estado('La ubicación del dispositivo está fuera de Ecuador. Marque el punto en el mapa.', true);
+        return;
+      }
+      if (fijarPunto(lat, lon, true, 17)) {
+        estado('Punto ubicado con la ubicación del dispositivo. Puede ajustarlo en el mapa.');
+      }
+    }, () => {
+      estado('No se pudo obtener la ubicación. Marque el punto en el mapa o ingrese las coordenadas.', true);
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  }
+
+  /* ============ Selectores en cascada ============ */
+  function opciones(sel, lista, texto) {
+    sel.innerHTML = '';
+    sel.add(new Option(texto, ''));
+    lista.forEach(o => sel.add(new Option(o.nom, o.cod)));
+    sel.disabled = lista.length === 0;
+  }
+  function iniciarSelects() {
+    opciones($('zona'), C.zonas, 'Seleccione una coordinación zonal');
+    opciones($('provincia'), [], 'Primero seleccione la coordinación zonal');
+    opciones($('canton'), [], 'Primero seleccione la provincia');
+    opciones($('parroquia'), [], 'Primero seleccione el cantón');
+    opciones($('actor'), CATALOGOS.actores, 'Seleccione un actor');
+    opciones($('tematica'), CATALOGOS.tematicas, 'Seleccione una temática');
+  }
+
+  /* ============ Desgloses ============ */
+  function renderDesgloses() {
+    const cont = $('desgloses');
+    CATALOGOS.desgloses.forEach((g, i) => {
+      const fs = document.createElement('fieldset');
+      const leg = document.createElement('legend');
+      leg.textContent = (i + 4) + '. ' + g.titulo;
+      fs.appendChild(leg);
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      fs.appendChild(grid);
+      g.campos.forEach(c => {
+        const id = g.payload + '_' + c.key;
+        grid.insertAdjacentHTML('beforeend',
+          '<div class="campo"><label for="' + id + '">' + c.nom + '</label>' +
+          '<input id="' + id + '" type="number" inputmode="numeric" min="0" step="1" data-grupo="' + g.payload + '"></div>');
+      });
+      if (g.total) {
+        grid.insertAdjacentHTML('beforeend',
+          '<div class="campo"><label for="total_' + g.payload + '">Total</label>' +
+          '<input id="total_' + g.payload + '" class="total" type="text" readonly tabindex="-1" aria-live="polite"></div>');
+      }
+      cont.appendChild(fs);
+    });
+  }
+  function valorNum(id) { const v = $(id).value.trim(); return v === '' ? null : Number(v); }
+  function sumaGrupo(payload) {
+    const g = CATALOGOS.desgloses.find(d => d.payload === payload);
+    return g.campos.reduce((s, c) => s + (valorNum(payload + '_' + c.key) || 0), 0);
+  }
+  function actualizarTotales() {
+    ['edad', 'genero'].forEach(p => { const t = $('total_' + p); if (t) t.value = sumaGrupo(p); });
+  }
+  document.addEventListener('input', e => {
+    if (e.target.dataset && e.target.dataset.grupo) actualizarTotales();
+  });
+
+  /* ============ Lectura y validación ============ */
+  function idNuevo() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
+      const r = Math.random() * 16 | 0;
+      return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+  function leerDatos() {
+    const d = {
+      id_cliente: idNuevo(),
+      zona: $('zona').value, provincia: $('provincia').value,
+      canton: $('canton').value, parroquia: $('parroquia').value,
+      latitud: $('latitud').value.trim(), longitud: $('longitud').value.trim(),
+      enc_nombre: $('enc_nombre').value.trim(), enc_apellido: $('enc_apellido').value.trim(),
+      enc_cedula: $('enc_cedula').value.trim(),
+      actor: $('actor').value, tematica: $('tematica').value,
+      sens_nombre: $('sens_nombre').value.trim(), sens_apellido: $('sens_apellido').value.trim()
+    };
+    CATALOGOS.desgloses.forEach(g => {
+      d[g.payload] = {};
+      g.campos.forEach(c => { d[g.payload][c.key] = valorNum(g.payload + '_' + c.key); });
+    });
+    return d;
+  }
+  function sumaDe(obj) { return Object.values(obj).reduce((a, b) => a + (b || 0), 0); }
+
+  function validar(d) {
+    const e = [];
+    const req = (v, id, msg) => { if (v === '' || v === null || v === undefined) e.push({ id, msg }); };
+    req(d.zona, 'zona', 'Seleccione la coordinación zonal.');
+    req(d.provincia, 'provincia', 'Seleccione la provincia.');
+    req(d.canton, 'canton', 'Seleccione el cantón.');
+    req(d.parroquia, 'parroquia', 'Seleccione la parroquia.');
+    if (!NUM.test(d.latitud) || !NUM.test(d.longitud) || !coordenadasValidas(Number(d.latitud), Number(d.longitud))) {
+      e.push({ id: 'latitud', msg: 'Marque el punto en el mapa o ingrese coordenadas válidas dentro de Ecuador.' });
+    } else if (!enTierra(Number(d.latitud), Number(d.longitud))) {
+      e.push({ id: 'latitud', msg: 'El punto está en el mar. Seleccione un punto en tierra firme.' });
+    }
+    req(d.enc_nombre, 'enc_nombre', 'Ingrese el nombre de la persona encargada.');
+    req(d.enc_apellido, 'enc_apellido', 'Ingrese el apellido de la persona encargada.');
+    if (!/^\d{10}$/.test(d.enc_cedula)) e.push({ id: 'enc_cedula', msg: 'La cédula debe tener exactamente 10 dígitos.' });
+    req(d.actor, 'actor', 'Seleccione el actor.');
+    req(d.tematica, 'tematica', 'Seleccione la temática.');
+    req(d.sens_nombre, 'sens_nombre', 'Ingrese el nombre de la persona sensibilizada.');
+    req(d.sens_apellido, 'sens_apellido', 'Ingrese el apellido de la persona sensibilizada.');
+    CATALOGOS.desgloses.forEach(g => {
+      g.campos.forEach(c => {
+        const v = d[g.payload][c.key];
+        if (v === null || !Number.isInteger(v) || v < 0) {
+          e.push({ id: g.payload + '_' + c.key, msg: 'Ingrese un número entero mayor o igual a 0 en ' + c.nom + '.' });
+        }
+      });
+    });
+    if (e.length) return e;
+    const total = sumaDe(d.edad), sg = sumaDe(d.genero), se = sumaDe(d.etnia);
+    if (sg !== total) e.push({ id: 'total_genero', msg: 'El total por género (' + sg + ') debe ser igual al total por grupo etario (' + total + ').' });
+    if (se !== total) e.push({ id: 'etnia_mest', msg: 'La suma por autoidentificación étnica (' + se + ') debe ser igual al total por grupo etario (' + total + ').' });
+    return e;
+  }
+
+  function limpiarErrores() {
+    document.querySelectorAll('.campo.invalido').forEach(c => c.classList.remove('invalido'));
+    document.querySelectorAll('.mensaje-error').forEach(m => m.remove());
+    $('lista-errores').innerHTML = '';
+    $('resumen').classList.add('oculto');
+  }
+  function mostrarErrores(errs) {
+    limpiarErrores();
+    const ul = $('lista-errores');
+    errs.forEach(er => {
+      const el = $(er.id);
+      const campo = el && el.closest('.campo');
+      if (campo) {
+        campo.classList.add('invalido');
+        const p = document.createElement('p');
+        p.className = 'mensaje-error';
+        p.textContent = er.msg;
+        campo.appendChild(p);
+      }
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = '#' + er.id;
+      a.textContent = er.msg;
+      a.addEventListener('click', ev => { ev.preventDefault(); if (el) el.focus(); });
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    $('resumen').classList.remove('oculto');
+    $('resumen').focus();
+  }
+
+  /* ============ Guardado ============ */
+  $('frm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const d = leerDatos();
+    const errs = validar(d);
+    if (errs.length) { mostrarErrores(errs); return; }
+
+    const b = $('btn-enviar');
+    b.disabled = true;
+    b.textContent = 'Guardando…';
+    try {
+      // Primero se guarda en el dispositivo; luego se intenta enviar a la hoja.
+      await guardarPendiente({ id: d.id_cliente, datos: d, creado: new Date().toISOString(), error: null, intentos: 0 });
+      await sincronizar();
+      const pendientes = (await listarPendientes()) || [];
+      const sigue = pendientes.some(p => p.id === d.id_cliente);
+      mostrarExito(d.id_cliente, sigue);
+    } catch (err) {
+      mostrarErrores([{ id: 'resumen', msg: 'No se pudo guardar en este dispositivo: ' + (err.message || err) }]);
+    } finally {
+      b.disabled = false;
+      b.textContent = 'Guardar registro';
+    }
+  });
+
+  function mostrarExito(id, pendiente) {
+    limpiarErrores();
+    $('frm').classList.add('oculto');
+    const x = $('exito');
+    x.classList.toggle('pendiente', pendiente);
+    $('exito-titulo').textContent = pendiente ? 'Registro guardado en este dispositivo' : 'Registro enviado a la hoja';
+    $('exito-texto').textContent = pendiente
+      ? 'Se enviará automáticamente cuando haya conexión. Código: ' + id + '.'
+      : 'Código de registro: ' + id + '.';
+    x.classList.remove('oculto');
+    x.focus();
+  }
+
+  $('btn-sync').addEventListener('click', async () => {
+    $('btn-sync').disabled = true;
+    await sincronizar();
+    $('btn-sync').disabled = false;
+  });
+
+  $('btn-nuevo').addEventListener('click', () => {
+    $('frm').reset();
+    iniciarSelects();
+    actualizarTotales();
+    reiniciarMapa();
+    limpiarErrores();
+    $('exito').classList.add('oculto');
+    $('frm').classList.remove('oculto');
+    $('zona').focus();
+    actualizarEstado();
+  });
+
+  window.addEventListener('online', () => { sincronizar(); });
+  window.addEventListener('offline', () => { actualizarEstado(); });
+  setInterval(() => { sincronizar(); }, 60000);
+
+  /* ============ Arranque ============ */
+  async function iniciar() {
+    try {
+      const r = await fetch('catalogos.json');
+      CATALOGOS = await r.json();
+      C = CATALOGOS.cascada;
+      TIERRA = CATALOGOS.tierra || [];
+    } catch (err) {
+      $('estado-red').textContent = 'No se pudieron cargar los catálogos. Abra la aplicación con conexión una vez.';
+      return;
+    }
+    iniciarSelects();
+    renderDesgloses();
+    actualizarTotales();
+    actualizarEstado();
+    cargarLogo();
+    sincronizar();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>

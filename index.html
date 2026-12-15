@@ -260,6 +260,10 @@
         <div class="campo">
           <label for="actor">Actor</label>
           <select id="actor" required></select>
+          <div id="bloque-actor-otro" hidden>
+            <label for="actor-otro">Especifique el actor</label>
+            <input id="actor-otro" type="text" maxlength="100" autocomplete="off">
+          </div>
         </div>
         <div class="campo ancho">
           <label for="tematica">Temática</label>
@@ -588,6 +592,11 @@
     opciones($('canton'), [], 'Primero seleccione la provincia');
     opciones($('parroquia'), [], 'Primero seleccione el cantón');
     opciones($('actor'), CATALOGOS.actores, 'Seleccione un actor');
+    $('actor').addEventListener('change', () => {
+      const otro = $('actor').value === 'OTROS';
+      $('bloque-actor-otro').hidden = !otro;
+      if (!otro) $('actor-otro').value = '';
+    });
     opciones($('tematica'), CATALOGOS.tematicas, 'Seleccione una temática');
     $('provincia').addEventListener('change', () => {
       const p = $('provincia').value;
@@ -637,6 +646,13 @@
     if (e.target.dataset && e.target.dataset.grupo) actualizarTotales();
   });
 
+  function valorActor() {
+    const v = $('actor').value;
+    if (v !== 'OTROS') return v;
+    const t = $('actor-otro').value.trim();
+    return t ? 'OTROS: ' + t : '';
+  }
+
   /* ============ Lectura y validación ============ */
   function idNuevo() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -653,7 +669,7 @@
       latitud: $('latitud').value.trim(), longitud: $('longitud').value.trim(),
       enc_nombre: $('enc_nombre').value.trim(), enc_apellido: $('enc_apellido').value.trim(),
       enc_cedula: $('enc_cedula').value.trim(),
-      actor: $('actor').value, tematica: $('tematica').value,
+      actor: valorActor(), tematica: $('tematica').value,
       sens_nombre: $('sens_nombre').value.trim(), sens_apellido: $('sens_apellido').value.trim()
     };
     CATALOGOS.desgloses.forEach(g => {
@@ -680,6 +696,7 @@
     req(d.enc_apellido, 'enc_apellido', 'Ingrese el apellido de la persona encargada.');
     if (!/^\d{10}$/.test(d.enc_cedula)) e.push({ id: 'enc_cedula', msg: 'La cédula debe tener exactamente 10 dígitos.' });
     req(d.actor, 'actor', 'Seleccione el actor.');
+    if ($('actor').value === 'OTROS' && !$('actor-otro').value.trim()) e.push({ id: 'actor-otro', msg: 'Especifique el actor.' });
     req(d.tematica, 'tematica', 'Seleccione la temática.');
     req(d.sens_nombre, 'sens_nombre', 'Ingrese el nombre de la persona sensibilizada.');
     req(d.sens_apellido, 'sens_apellido', 'Ingrese el apellido de la persona sensibilizada.');

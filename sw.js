@@ -1,5 +1,5 @@
 // Service worker: permite abrir y usar el formulario sin conexión.
-const VERSION = 'sensib-v10';
+const VERSION = 'sensib-v11';
 const TILES = 'sensib-tiles';
 const MAX_TILES = 1000;
 

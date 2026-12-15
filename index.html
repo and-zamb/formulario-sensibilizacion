@@ -623,7 +623,7 @@
   }
   function iniciarSelects() {
     opciones($('zona'), C.zonas, 'Seleccione una coordinación zonal');
-    opciones($('provincia'), C.provincias, 'Seleccione la provincia');
+    opciones($('provincia'), [], 'Primero seleccione la coordinación zonal');
     opciones($('canton'), [], 'Primero seleccione la provincia');
     opciones($('parroquia'), [], 'Primero seleccione el cantón');
     opciones($('actor'), CATALOGOS.actores, 'Seleccione un actor');
@@ -633,6 +633,12 @@
       if (!otro) $('actor-otro').value = '';
     });
     opciones($('tematica'), CATALOGOS.tematicas, 'Seleccione una temática');
+    $('zona').addEventListener('change', () => {
+      const z = $('zona').value;
+      opciones($('provincia'), z ? C.provincias.filter(p => p.zona === z) : [], z ? 'Seleccione la provincia' : 'Primero seleccione la coordinación zonal');
+      opciones($('canton'), [], 'Primero seleccione la provincia');
+      opciones($('parroquia'), [], 'Primero seleccione el cantón');
+    });
     $('provincia').addEventListener('change', () => {
       const p = $('provincia').value;
       opciones($('canton'), p ? C.cantones.filter(c => c.prov === p) : [], p ? 'Seleccione el cantón' : 'Primero seleccione la provincia');

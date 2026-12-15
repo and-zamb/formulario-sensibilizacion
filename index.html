@@ -55,7 +55,7 @@
   h1 { margin: 0 0 8px; font-size: 32px; font-weight: 700; color: var(--azul); }
   .intro { margin: 0 0 24px; color: var(--gris); }
   fieldset { margin: 0 0 24px; padding: 22px; border: 0; border-top: 3px solid #7b8691; background: var(--blanco); min-width: 0; }
-  legend { padding: 0; margin-bottom: 14px; font-size: 21px; font-weight: 700; color: var(--azul); }
+  .titulo-seccion { margin: 0 0 14px; padding: 0; font-size: 21px; font-weight: 700; line-height: 1.3; color: var(--azul); }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 26px; }
   .campo { display: flex; flex-direction: column; min-width: 0; }
   .ancho { grid-column: 1 / -1; }
@@ -193,7 +193,7 @@
   <form id="frm" novalidate>
 
     <fieldset>
-      <legend>1. Localización</legend>
+      <h2 class="titulo-seccion">1. Localización</h2>
       <div class="grid">
         <div class="campo">
           <label for="zona">Coordinación zonal</label>
@@ -249,7 +249,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>2. Información de la persona encargada de sensibilizar</legend>
+      <h2 class="titulo-seccion">2. Información de la persona encargada de sensibilizar</h2>
       <div class="grid">
         <div class="campo">
           <label for="enc_nombre">Nombre</label>
@@ -280,7 +280,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>3. Información de la persona sensibilizada</legend>
+      <h2 class="titulo-seccion">3. Información de la persona sensibilizada</h2>
       <div class="grid">
         <div class="campo">
           <label for="sens_nombre">Nombre</label>
@@ -649,7 +649,8 @@
     const cont = $('desgloses');
     CATALOGOS.desgloses.forEach((g, i) => {
       const fs = document.createElement('fieldset');
-      const leg = document.createElement('legend');
+      const leg = document.createElement('h2');
+      leg.className = 'titulo-seccion';
       leg.textContent = (i + 4) + '. ' + g.titulo;
       fs.appendChild(leg);
       const grid = document.createElement('div');

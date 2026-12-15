@@ -108,6 +108,11 @@
   .control-ubicacion img { width: 22px; height: 22px; }
   .control-ubicacion:hover { background: #e6edf4; }
   .control-ubicacion:focus { outline: 4px solid var(--foco); outline-offset: 0; }
+  .instalar { background: var(--blanco); border-top: 4px solid var(--azul); padding: 18px 22px; margin: 0 0 24px; }
+  .instalar[hidden], #btn-instalar[hidden] { display: none; }
+  .instalar h2 { margin: 0 0 6px; font-size: 21px; font-weight: 700; color: var(--azul); }
+  .instalar p { margin: 0 0 10px; color: var(--gris); }
+  .instalar ol { margin: 12px 0 0; padding-left: 22px; font-size: 17px; line-height: 1.5; color: var(--gris); }
   .estado { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--azul); min-height: 1.5em; }
   .estado.error { color: var(--error); }
   .utm-grid { margin-top: 18px; }
@@ -148,6 +153,15 @@
 </div>
 
 <main>
+  <section class="instalar" id="instalar" aria-labelledby="instalar-titulo">
+    <h2 id="instalar-titulo">Instalar en el celular</h2>
+    <p>Instale el formulario para abrirlo desde la pantalla de inicio, como una aplicación.</p>
+    <button type="button" id="btn-instalar" class="btn" hidden>Instalar aplicación</button>
+    <ol>
+      <li><strong>iPhone (Safari):</strong> toque el botón Compartir y elija «Agregar a pantalla de inicio».</li>
+      <li><strong>Android (Chrome):</strong> toque el menú ⋮ y elija «Instalar aplicación» o «Agregar a pantalla principal».</li>
+    </ol>
+  </section>
   <h1>Registro de sensibilización</h1>
   <p class="intro">Complete todos los campos. Seleccione la ubicación en orden: coordinación zonal, provincia, cantón y parroquia. Después marque el punto en el mapa. Si no hay conexión, el registro se guarda en este dispositivo y se envía cuando vuelva la conexión.</p>
 
@@ -775,6 +789,22 @@
     }
   }
   iniciar();
+})();
+</script>
+<script>
+(function () {
+  var sec = document.getElementById('instalar');
+  var btn = document.getElementById('btn-instalar');
+  var yaInstalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (yaInstalada) { sec.hidden = true; return; }
+  var evento = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evento = e; btn.hidden = false; });
+  btn.addEventListener('click', function () {
+    if (!evento) return;
+    evento.prompt();
+    evento.userChoice.then(function () { evento = null; btn.hidden = true; });
+  });
+  window.addEventListener('appinstalled', function () { sec.hidden = true; });
 })();
 </script>
 </body>

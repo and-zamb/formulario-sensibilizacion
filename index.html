@@ -113,6 +113,12 @@
   .instalar h2 { margin: 0 0 6px; font-size: 21px; font-weight: 700; color: var(--azul); }
   .instalar p { margin: 0 0 10px; color: var(--gris); }
   .instalar ol { margin: 12px 0 0; padding-left: 22px; font-size: 17px; line-height: 1.5; color: var(--gris); }
+  .pasos { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+  .plataforma { display: flex; align-items: center; gap: 14px; }
+  .plataforma img { flex: 0 0 56px; width: 56px; height: 56px; }
+  .plataforma p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--gris); }
+  .aviso-instalar { font-weight: 600; color: var(--azul); }
+  .aviso-instalar[hidden] { display: none; }
   .estado { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--azul); min-height: 1.5em; }
   .estado.error { color: var(--error); }
   .utm-grid { margin-top: 18px; }
@@ -157,11 +163,20 @@
     <h2 id="instalar-titulo">Instalar en el celular</h2>
     <p>Instale el formulario para abrirlo desde la pantalla de inicio, como una aplicación.</p>
     <button type="button" id="btn-instalar" class="btn" hidden>Instalar aplicación</button>
-    <ol>
-      <li><strong>iPhone (Safari):</strong> toque el botón Compartir y elija «Agregar a pantalla de inicio».</li>
-      <li><strong>Android (Chrome):</strong> toque el menú ⋮ y elija «Instalar aplicación» o «Agregar a pantalla principal».</li>
-    </ol>
+    <div class="pasos">
+      <div class="plataforma">
+        <img src="img/logo-ios.png" alt="" width="56" height="56">
+        <p><strong>iPhone (Safari):</strong> toque el botón Compartir y elija «Agregar a pantalla de inicio».</p>
+      </div>
+      <div class="plataforma">
+        <img src="img/logo-android.png" alt="" width="56" height="56">
+        <p><strong>Android (Chrome):</strong> toque el menú ⋮ y elija «Instalar aplicación» o «Agregar a pantalla principal».</p>
+      </div>
+    </div>
+    <p class="aviso-instalar" id="aviso-instalar" hidden>Listo. Abra la aplicación desde su pantalla de inicio para llenar el formulario.</p>
   </section>
+
+  <div id="formulario" hidden>
   <h1>Registro de sensibilización</h1>
   <p class="intro">Complete todos los campos. Seleccione la ubicación en orden: coordinación zonal, provincia, cantón y parroquia. Después marque el punto en el mapa. Si no hay conexión, el registro se guarda en este dispositivo y se envía cuando vuelva la conexión.</p>
 
@@ -282,6 +297,7 @@
     <p id="exito-texto"></p>
     <button type="button" id="btn-nuevo" class="btn">Registrar otro</button>
   </section>
+  </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -795,8 +811,10 @@
 (function () {
   var sec = document.getElementById('instalar');
   var btn = document.getElementById('btn-instalar');
+  var formulario = document.getElementById('formulario');
+  var aviso = document.getElementById('aviso-instalar');
   var yaInstalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (yaInstalada) { sec.hidden = true; return; }
+  if (yaInstalada) { sec.hidden = true; formulario.hidden = false; return; }
   var evento = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evento = e; btn.hidden = false; });
   btn.addEventListener('click', function () {
@@ -804,7 +822,7 @@
     evento.prompt();
     evento.userChoice.then(function () { evento = null; btn.hidden = true; });
   });
-  window.addEventListener('appinstalled', function () { sec.hidden = true; });
+  window.addEventListener('appinstalled', function () { btn.hidden = true; aviso.hidden = false; });
 })();
 </script>
 </body>

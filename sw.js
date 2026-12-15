@@ -1,5 +1,5 @@
 // Service worker: permite abrir y usar el formulario sin conexión.
-const VERSION = 'sensib-v8';
+const VERSION = 'sensib-v9';
 const TILES = 'sensib-tiles';
 const MAX_TILES = 1000;
 
@@ -25,7 +25,8 @@ const CDN = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(SHELL);
+    // Cada archivo por separado: si uno falla, los demás igual se guardan.
+    await Promise.all(SHELL.map(url => cache.add(url).catch(() => {})));
     // Recursos externos: se guardan aunque sean "opacos" (sin CORS).
     await Promise.all(CDN.map(url =>
       fetch(url, { mode: 'no-cors' }).then(r => cache.put(url, r)).catch(() => {})
@@ -49,9 +50,9 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Archivos propios: primero caché, y se actualizan en segundo plano.
+  // Archivos propios: primero la red (siempre la versión nueva); sin red, caché.
   if (url.origin === self.location.origin) {
-    event.respondWith(staleWhileRevalidate(req));
+    event.respondWith(redPrimero(req));
     return;
   }
   // Teselas de OpenStreetMap: se guardan las que se van viendo.
@@ -66,14 +67,16 @@ self.addEventListener('fetch', event => {
   // Cualquier otra URL (Apps Script, JSONP) va directo a la red.
 });
 
-async function staleWhileRevalidate(req) {
+async function redPrimero(req) {
   const cache = await caches.open(VERSION);
-  const cached = await cache.match(req, { ignoreSearch: true });
-  const red = fetch(req).then(res => {
+  try {
+    const res = await fetch(req);
     if (res.ok) cache.put(req, res.clone());
     return res;
-  }).catch(() => null);
-  return cached || (await red) || Response.error();
+  } catch (_) {
+    const guardado = await cache.match(req, { ignoreSearch: true });
+    return guardado || Response.error();
+  }
 }
 
 async function cacheFirst(req, nombre, max) {

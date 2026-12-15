@@ -119,6 +119,7 @@
   .plataforma p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--gris); }
   .aviso-instalar { font-weight: 600; color: var(--azul); }
   .aviso-instalar[hidden] { display: none; }
+  .barra-red[hidden] { display: none; }
   .estado { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--azul); min-height: 1.5em; }
   .estado.error { color: var(--error); }
   .utm-grid { margin-top: 18px; }
@@ -147,7 +148,7 @@
   </div>
 </header>
 
-<div class="barra-red" role="status" aria-live="polite">
+<div class="barra-red" id="barra-estado" role="status" aria-live="polite" hidden>
   <div class="interior">
     <span id="estado-red">Comprobando conexión…</span>
     <button type="button" id="btn-sync" hidden>Enviar pendientes</button>
@@ -796,7 +797,7 @@
       C = CATALOGOS.cascada;
       TIERRA = CATALOGOS.tierra || [];
     } catch (err) {
-      $('estado-red').textContent = 'No se pudieron cargar los catálogos. Abra la aplicación con conexión una vez.';
+      $('estado-red').textContent = 'No se pudo cargar la lista de ubicaciones. Revise la conexión y recargue la página.';
       return;
     }
     iniciarSelects();
@@ -819,7 +820,9 @@
   var formulario = document.getElementById('formulario');
   var aviso = document.getElementById('aviso-instalar');
   var yaInstalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (yaInstalada) { sec.hidden = true; formulario.hidden = false; return; }
+  var barra = document.getElementById('barra-estado');
+  if (yaInstalada) { sec.hidden = true; formulario.hidden = false; barra.hidden = false; return; }
+  barra.hidden = true;
   var evento = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evento = e; btn.hidden = false; });
   btn.addEventListener('click', function () {

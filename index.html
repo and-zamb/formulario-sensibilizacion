@@ -125,6 +125,7 @@
   .pendiente-item { margin: 0 0 10px; }
   .pendiente-item p { margin: 0 0 6px; font-size: 16px; color: var(--gris); }
   .pendiente-item button { min-height: 40px; }
+  .barra-red .btn-icono { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 6px; margin-left: auto; }
   .estado { margin: 10px 0 0; font-size: 17px; font-weight: 600; color: var(--azul); min-height: 1.5em; }
   .estado.error { color: var(--error); }
   .utm-grid { margin-top: 18px; }
@@ -156,6 +157,7 @@
 <div class="barra-red" id="barra-estado" role="status" aria-live="polite" hidden>
   <div class="interior">
     <span id="estado-red">Comprobando conexión…</span>
+    <button type="button" id="btn-actualizar" class="btn-icono" aria-label="Actualizar la aplicación" title="Actualizar la aplicación"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
     <button type="button" id="btn-sync" hidden>Enviar pendientes</button>
   </div>
 </div>
@@ -844,6 +846,13 @@
     actualizarEstado();
   });
 
+  $('btn-actualizar').addEventListener('click', async () => {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+    } catch (_) { /* sin service worker: basta con recargar */ }
+    location.reload();
+  });
   window.addEventListener('online', () => { sincronizar(); });
   window.addEventListener('offline', () => { actualizarEstado(); });
   setInterval(() => { sincronizar(); }, 60000);

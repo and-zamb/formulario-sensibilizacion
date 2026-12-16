@@ -448,12 +448,15 @@
       for (const reg of lista) {
         try {
           const r = await jsonp({ accion: 'guardar', datos: JSON.stringify(reg.datos) });
+          // Solo se toca el registro si no fue editado o reemplazado mientras se enviaba.
+          const actual = ((await listarPendientes()) || []).find(x => x.id === reg.id);
+          if (!actual || actual.creado !== reg.creado) continue;
           if (r.ok) {
             await borrarPendiente(reg.id);
           } else {
-            reg.error = r.error;
-            reg.intentos = (reg.intentos || 0) + 1;
-            await guardarPendiente(reg);
+            actual.error = r.error;
+            actual.intentos = (actual.intentos || 0) + 1;
+            await guardarPendiente(actual);
           }
         } catch (err) {
           break; // sin red: se reintenta más tarde
@@ -856,6 +859,7 @@
     try {
       // Siempre se guarda primero en el dispositivo.
       await guardarPendiente({ id: d.id_cliente, datos: d, creado: new Date().toISOString(), error: null, intentos: 0 });
+      await actualizarEstado();
       if (modo === 'linea') await sincronizar();
       const pendientes = (await listarPendientes()) || [];
       const sigue = pendientes.some(p => p.id === d.id_cliente);

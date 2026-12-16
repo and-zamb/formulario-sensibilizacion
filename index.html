@@ -223,6 +223,7 @@
         <div class="campo ancho">
           <div class="ubicacion-acciones">
             <button type="button" id="btn-aplicar" class="btn btn-secundario">Ubicar con estas coordenadas</button>
+            <button type="button" id="btn-borrar-coord" class="btn btn-secundario">Borrar coordenadas</button>
           </div>
           <p id="ayuda-ubicacion" class="estado" role="status" aria-live="polite">Marque el punto en el mapa, o use el botón “Mi ubicación actual” dentro del mapa.</p>
         </div>
@@ -558,7 +559,7 @@
     } else {
       marcador.setLatLng([lat, lon]);
     }
-    if (centrar) mapa.setView([lat, lon], zoom || Math.max(mapa.getZoom(), 15));
+    if (centrar) mapa.setView([lat, lon], zoom || Math.min(mapa.getZoom(), 12));
     $('latitud').value = lat.toFixed(6);
     $('longitud').value = lon.toFixed(6);
     actualizarUtm(lat, lon);
@@ -580,6 +581,8 @@
     }
   });
 
+  $('btn-borrar-coord').addEventListener('click', () => { reiniciarMapa(); });
+
   $('btn-aplicar').addEventListener('click', () => {
     const la = $('latitud').value.trim(), lo = $('longitud').value.trim();
     if (!NUM.test(la) || !NUM.test(lo)) {
@@ -591,7 +594,7 @@
       estado('Las coordenadas están fuera del territorio ecuatoriano. Revise los valores.', true);
       return;
     }
-    if (fijarPunto(lat, lon, true, 15)) estado('Punto ubicado con las coordenadas ingresadas.');
+    if (fijarPunto(lat, lon, true, 12)) estado('Punto ubicado con las coordenadas ingresadas.');
   });
 
   function usarUbicacion() {

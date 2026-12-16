@@ -27,6 +27,8 @@ Aplicación web instalable en celular que funciona sin conexión. Los registros 
 
 ## Advertencias
 
+- El código del backend y los datos no están en este repositorio. Los registros con cédulas y nombres viven solo en la hoja de Google Sheets, en la cuenta institucional.
+
 - El repositorio público expone el contenido de `config.js`. Cualquiera que vea el sitio puede leer el token. Por eso el token debe considerarse de uso limitado y cambiarlo si se filtra.
 - Cada cambio en `Code.gs` requiere una nueva versión de la implementación. La URL no cambia.
 - Cada cambio en archivos de la PWA requiere subir `VERSION` en `sw.js`.

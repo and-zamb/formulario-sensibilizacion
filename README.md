@@ -13,13 +13,11 @@ Aplicación web instalable en celular que funciona sin conexión. Los registros 
 | `config.example.js` | Plantilla de configuración. Copiar como `config.js` |
 | `config.js` | Enlace y token del backend. No compartir el token real |
 | `logo_sngr.png`, `icons/`, `img/` | Logos e íconos |
-| `apps-script/Code.gs` | Backend: valida, evita duplicados y escribe en la hoja |
-| `apps-script/Index.html` | Respaldo del formulario dentro de Apps Script |
 
 ## Cómo replicar este proyecto
 
 1. **Hoja de Google Sheets.** Crear una hoja con dos pestañas: `form_sen` (registros) y `dpa_limites` (catálogo DPA, códigos como texto).
-2. **Apps Script.** En la hoja, Extensiones → Apps Script. Pegar `apps-script/Code.gs` y reemplazar `SPREADSHEET_ID` por el ID de su hoja.
+2. **Apps Script.** En la hoja, Extensiones → Apps Script. Pegar el código del backend (archivo Code.gs que entrega el responsable del proyecto) y reemplazar `SPREADSHEET_ID` por el ID de su hoja.
 3. **Token.** Generar un token nuevo y guardarlo en Propiedades del script con la clave `TOKEN_FORMULARIO`.
 4. **Encabezados.** Vaciar la pestaña `form_sen` y ejecutar una vez `inicializarEncabezados`. Escribe la fila 1 (etiquetas) y la fila 2 (nombres técnicos). Los datos empiezan en la fila 3.
 5. **Implementación.** Implementar → Nueva implementación → Aplicación web. Ejecutar como: Yo. Quién tiene acceso: Cualquier persona. Copiar la URL que termina en `/exec`.

@@ -502,7 +502,8 @@
   const svgUri = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 
   /* ============ Mapa ============ */
-  const VISTA_INICIAL = [[-5.1, -92.3], [1.8, -75.0]];
+  // Vista inicial: Ecuador continental. Galápagos se alcanza alejando el mapa.
+  const VISTA_INICIAL = [[-5.1, -81.1], [1.5, -75.1]];
   const mapa = L.map('mapa', {
     minZoom: 6,
     maxBounds: [[-7, -95], [4, -72]],

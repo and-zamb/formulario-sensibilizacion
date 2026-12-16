@@ -135,6 +135,8 @@
   .exito.pendiente { border-left-color: var(--amarillo); }
   .exito.pendiente h2 { color: var(--azul); }
   .oculto { display: none !important; }
+  .aviso-version { margin: 0 0 24px; padding: 16px 18px; background: var(--blanco); border-left: 6px solid #e8c23a; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .aviso-version p { margin: 0; font-weight: 700; color: var(--azul); }
   @media (max-width: 640px) {
     body { font-size: 17px; }
     .grid { grid-template-columns: 1fr; }
@@ -941,6 +943,27 @@
     
     sincronizar();
     if ('serviceWorker' in navigator) {
+      // Avisar cuando llega una versión nueva a una app que ya estaba abierta.
+      // No se recarga sola, para no perder datos que se estén escribiendo.
+      const teniaControlador = !!navigator.serviceWorker.controller;
+      let avisado = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!teniaControlador || avisado) return;
+        avisado = true;
+        const aviso = document.createElement('div');
+        aviso.className = 'aviso-version';
+        aviso.setAttribute('role', 'status');
+        const texto = document.createElement('p');
+        texto.textContent = 'Hay una versión nueva de la aplicación.';
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn';
+        boton.textContent = 'Actualizar ahora';
+        boton.addEventListener('click', () => location.reload());
+        aviso.appendChild(texto);
+        aviso.appendChild(boton);
+        document.querySelector('main').prepend(aviso);
+      });
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   }
